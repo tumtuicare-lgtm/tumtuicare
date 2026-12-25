@@ -262,7 +262,8 @@
         displayName: "น้องตุ้มตุ้ย",
         pictureUrl: ""
       },
-      points: 4250,
+      points: 0,
+      membersList: [],
       nextTicketNumber: 25,
       pendingPhotoName: "",
       staffList: [
@@ -497,6 +498,8 @@
         const nextHash = JSON.stringify({
           r: data.role,
           reg: data.registered,
+          p: data.points,
+          m: data.membersList,
           i: data.issues,
           rd: data.redemptions,
           n: data.news,
@@ -519,6 +522,12 @@
         if (data.displayName && !state.profileLoaded && data.verified) {
           state.user.displayName = data.displayName;
           state.profileLoaded = true;
+        }
+        if (typeof data.points === "number" && !isNaN(data.points)) {
+          state.points = data.points;
+        }
+        if (Array.isArray(data.membersList)) {
+          state.membersList = data.membersList;
         }
         if (Array.isArray(data.staffList) && data.staffList.length > 0) {
           state.staffList = data.staffList;
@@ -1411,6 +1420,35 @@
               </article>
             `).join("")}
           </div>
+
+          <div class="pt-2 space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#193F38]">แต้มสะสมสมาชิกแต่ละคน (05_สมาชิก)</h3>
+                <p class="text-[11px] text-[#567169]">กดเพิ่มหรือลดแต้มของนักเรียนแต่ละคนได้แบบเรียลไทม์</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#E0F3FF] text-[#0B5E78]">${state.membersList.length} คน</span>
+            </div>
+            ${state.membersList.length === 0 ? `<div class="soft-card p-5 text-center text-xs text-[#567169]">ยังไม่มีรายชื่อสมาชิกในแท็บ 05_สมาชิก</div>` : state.membersList.map((m) => `
+              <article class="soft-card p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <h4 class="text-sm font-extrabold text-[#193F38] truncate">${escapeHtml(m.name)}</h4>
+                    <p class="text-[11px] text-[#567169] truncate">${escapeHtml(m.role)}${m.classroom ? " • " + escapeHtml(m.classroom) : ""}</p>
+                  </div>
+                  <div class="px-3 py-1.5 rounded-2xl bg-[#DBF6E9] text-[#007E53] font-brand font-black text-sm shrink-0">
+                    ${Number(m.points || 0).toLocaleString()} แต้ม
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5">
+                  <button type="button" data-adj-uid="${escapeHtml(m.userId)}" data-adj-name="${escapeHtml(m.name)}" data-adj-delta="50" class="adj-pts-btn py-2 rounded-xl bg-[#DBF6E9] text-[#007E53] text-xs font-extrabold hover:bg-[#BCE9D5] transition">+50</button>
+                  <button type="button" data-adj-uid="${escapeHtml(m.userId)}" data-adj-name="${escapeHtml(m.name)}" data-adj-delta="100" class="adj-pts-btn py-2 rounded-xl bg-[#0B8960] text-white text-xs font-extrabold hover:bg-[#097351] transition">+100</button>
+                  <button type="button" data-adj-uid="${escapeHtml(m.userId)}" data-adj-name="${escapeHtml(m.name)}" data-adj-delta="-50" class="adj-pts-btn py-2 rounded-xl bg-[#FFE7EB] text-[#C84B6B] text-xs font-extrabold hover:bg-[#FFD5DD] transition">-50</button>
+                  <button type="button" data-adj-uid="${escapeHtml(m.userId)}" data-adj-name="${escapeHtml(m.name)}" data-adj-custom="1" class="adj-pts-btn py-2 rounded-xl bg-[#F5FCF9] border border-[#BCE9D5] text-[#243F3A] text-xs font-bold hover:bg-[#EDF9F3] transition">กำหนดเอง</button>
+                </div>
+              </article>
+            `).join("")}
+          </div>
         </section>
       `;
     }
@@ -1776,14 +1814,47 @@
         btn.addEventListener("click", async () => {
           const rw = state.rewards.find((r) => r.id === btn.dataset.rwId);
           if (!rw) return;
-          if (state.points < rw.points) { showToast("แต้มบุญยังไม่พอครับ"); return; }
+          if (state.points < rw.points) { showToast("แต้มสะสมยังไม่พอครับ"); return; }
+          const prevPoints = state.points;
           state.points -= rw.points;
           if (rw.stock > 0) rw.stock -= 1;
+          render();
           const resp = await apiPost({ action: "redeem_reward", rewardName: rw.name, points: rw.points });
+          if (resp && resp.ok === false) {
+            state.points = (typeof resp.points === "number") ? resp.points : prevPoints;
+            if (rw.stock >= 0) rw.stock += 1;
+            showToast(resp.error || "แต้มสะสมไม่พอ");
+            render();
+            return;
+          }
+          if (resp && typeof resp.points === "number") state.points = resp.points;
           const code = (resp && resp.ok && resp.code) ? resp.code : "RWD-" + Math.floor(1000 + Math.random() * 9000);
           state.redemptions.unshift({ code, studentName: state.user.displayName, rewardName: rw.name, points: rw.points, claimed: false });
-          showToast("แลกสำเร็จ! รหัสรับของคือ " + code);
+          showToast("แลกสำเร็จ! หัก " + rw.points + " แต้ม • รหัส " + code);
           render();
+        });
+      });
+
+      document.querySelectorAll(".adj-pts-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetUserId = btn.dataset.adjUid;
+          const targetName = btn.dataset.adjName || "สมาชิก";
+          let delta = Number(btn.dataset.adjDelta || 0);
+          if (btn.dataset.adjCustom === "1") {
+            const raw = window.prompt("ระบุแต้มที่ต้องการเพิ่มหรือลดให้ " + targetName + " (เช่น 200 หรือ -100):");
+            if (raw === null) return;
+            delta = Number(String(raw).trim());
+            if (!delta || isNaN(delta)) { showToast("กรุณากรอกตัวเลขที่ถูกต้อง"); return; }
+          }
+          const resp = await apiPost({ action: "adjust_points", targetUserId, targetName, delta });
+          if (resp && resp.ok) {
+            if (Array.isArray(resp.membersList)) state.membersList = resp.membersList;
+            if (targetUserId === state.user.id && typeof resp.points === "number") state.points = resp.points;
+            showToast((delta > 0 ? "เพิ่ม +" : "ลด ") + delta + " แต้มให้ " + targetName + " แล้ว");
+            render();
+          } else {
+            showToast((resp && resp.error) ? resp.error : "ปรับแต้มไม่สำเร็จ");
+          }
         });
       });
 
