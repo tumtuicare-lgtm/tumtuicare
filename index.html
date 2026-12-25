@@ -799,13 +799,13 @@
       return `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF5D6] text-[#9A6B00]">รับเรื่องแล้ว</span>`;
     }
 
-    function renderAvatarHtml(sizeCls = "w-12 h-12 text-base") {
+    function renderAvatarHtml(sizeCls = "w-12 h-12 text-base", px = 48) {
       const inner = state.user.pictureUrl
-        ? `<img src="${escapeHtml(state.user.pictureUrl)}" alt="avatar" class="w-full h-full object-cover" />`
+        ? `<img src="${escapeHtml(state.user.pictureUrl)}" alt="avatar" style="width:${px}px;height:${px}px;max-width:${px}px;max-height:${px}px;object-fit:cover;display:block;border-radius:9999px;" />`
         : escapeHtml(state.user.displayName.charAt(0) || "ต");
       return `
-        <div class="relative shrink-0">
-          <div class="${sizeCls} rounded-full bg-[#0B8960] text-white font-extrabold flex items-center justify-center overflow-hidden ring-3 ring-white shadow-sm">${inner}</div>
+        <div class="relative shrink-0" style="width:${px}px;height:${px}px;min-width:${px}px;">
+          <div class="${sizeCls} rounded-full bg-[#0B8960] text-white font-extrabold flex items-center justify-center overflow-hidden ring-2 ring-white shadow-sm" style="width:${px}px;height:${px}px;min-width:${px}px;max-width:${px}px;max-height:${px}px;">${inner}</div>
           ${state.profileLoaded ? `
             <span title="ดึงชื่อและรูปจาก LINE แล้ว" class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#06C755] ring-2 ring-white flex items-center justify-center">
               <svg viewBox="0 0 12 12" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 6.3 4.8 8.8 9.8 3.4"/></svg>
@@ -870,7 +870,7 @@
       return `
         <section class="fade-in space-y-4 pb-6">
           <div class="rounded-[26px] p-5 border border-[#BCE9D5] text-center space-y-2.5" style="background: linear-gradient(135deg, #DBF6E9 0%, #FFF5D6 100%);">
-            <div class="flex justify-center">${renderAvatarHtml("w-16 h-16 text-2xl")}</div>
+            <div class="flex justify-center">${renderAvatarHtml("w-16 h-16 text-2xl", 64)}</div>
             <div class="space-y-1">
               <div class="flex justify-center">${renderLineSyncPill()}</div>
               <h2 class="text-[20px] font-extrabold text-[#193F38]">ยินดีต้อนรับครับ, ${escapeHtml(state.user.displayName)}</h2>
@@ -980,7 +980,7 @@
           <!-- Warm Welcome & Points Hero -->
           <div class="rounded-[26px] p-4 border border-[#BCE9D5] shadow-sm" style="background: linear-gradient(135deg, #DBF6E9 0%, #FFF5D6 100%);">
             <div class="flex items-center gap-3">
-              ${renderAvatarHtml("w-13 h-13 text-lg")}
+              ${renderAvatarHtml("w-14 h-14 text-lg", 52)}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold text-[#567169]">สวัสดีครับ,</span>
@@ -1303,7 +1303,7 @@
         <section class="fade-in space-y-4">
           <div class="rounded-[26px] p-4 border border-[#BAE6FD] shadow-sm" style="background: linear-gradient(135deg, #E0F3FF 0%, #FFFFFF 100%);">
             <div class="flex items-center gap-3">
-              ${renderAvatarHtml("w-12 h-12 text-base")}
+              ${renderAvatarHtml("w-12 h-12 text-base", 48)}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#0B7285] text-white">บทบาท: ครูผู้ดูแล</span>
@@ -1475,7 +1475,7 @@
         <section class="fade-in space-y-4">
           <div class="rounded-[26px] p-4 border border-[#DDD0FF] shadow-sm" style="background: linear-gradient(135deg, #F4EBFF 0%, #FFFFFF 100%);">
             <div class="flex items-center gap-3">
-              ${renderAvatarHtml("w-12 h-12 text-base")}
+              ${renderAvatarHtml("w-12 h-12 text-base", 48)}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#5B45C6] text-white">บทบาท: ผู้ดูแลระบบ</span>
